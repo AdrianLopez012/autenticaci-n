@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - PUCP Cloud Orchestrator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f5f5f5;
+            min-height: 100vh;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .header h1 {
+            font-size: 1.5rem;
+        }
+        
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+        
+        .logout-btn {
+            background: rgba(255,255,255,0.2);
+            border: 1px solid white;
+            color: white;
+            padding: 0.5rem 1rem;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        
+        .logout-btn:hover {
+            background: rgba(255,255,255,0.3);
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+        
+        .stat-card {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+        
+        .stat-card h3 {
+            color: #667eea;
+            font-size: 2rem;
+            margin-bottom: 0.5rem;
+        }
+        
+        .stat-card p {
+            color: #666;
+        }
+        
+        .section {
+            background: white;
+            padding: 2rem;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin-bottom: 2rem;
+        }
+        
+        .section-header {
+            display: flex;
+            justify-content: between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+        
+        .section h2 {
+            color: #333;
+            margin-bottom: 1rem;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: transform 0.2s;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+        }
+        
+        .form-grid {
+            display: grid;
+            grid-template-columns: 2fr 2fr 1fr;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+        
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        label {
+            margin-bottom: 0.5rem;
+            color: #333;
+            font-weight: 500;
+        }
+        
+        input, select {
+            padding: 0.75rem;
+            border: 2px solid #e1e1e1;
+            border-radius: 5px;
+            font-size: 1rem;
+        }
+        
+        input:focus, select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .slices-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 1rem;
+        }
+        
+        .slices-table th,
+        .slices-table td {
+            padding: 1rem;
+            text-align: left;
+            border-bottom: 1px solid #e1e1e1;
+        }
+        
+        .slices-table th {
+            background-color: #f8f9fa;
+            font-weight: 600;
+            color: #333;
+        }
+        
+        .status-badge {
+            padding: 0.25rem 0.75rem;
+            border-radius: 15px;
+            font-size: 0.85rem;
+            font-weight: 500;
+        }
+        
+        .status-creating {
+            background-color: #fff3cd;
+            color: #856404;
+        }
+        
+        .status-active {
+            background-color: #d4edda;
+            color: #155724;
+        }
+        
+        .status-stopped {
+            background-color: #f8d7da;
+            color: #721c24;
+        }
+        
+        .no-slices {
+            text-align: center;
+            padding: 2rem;
+            color: #666;
+        }
+        
+        .alert {
+            padding: 0.75rem;
+            border-radius: 5px;
+            margin-bottom: 1rem;
+            display: none;
+        }
+        
+        .alert-success {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        
+        .alert-danger {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        
+        @media (max-width: 768px) {
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .header {
+                flex-direction: column;
+                gap: 1rem;
+            }
+            
+            .container {
+                padding: 1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>Cloud Orchestrator - Dashboard</h1>
+        <div class="user-info">
+            <span id="username">Usuario</span>
+            <button class="logout-btn" onclick="logout()">Cerrar Sesión</button>
+        </div>
+    </div>
+    
+    <div class="container">
+        <div class="stats-grid">
+            <div class="stat-card">
+                <h3 id="total-slices">0</h3>
+                <p>Total Slices</p>
+            </div>
+            <div class="stat-card">
+                <h3 id="active-slices">0</h3>
+                <p>Slices Activos</p>
+            </div>
+            <div class="stat-card">
+                <h3 id="user-role">user</h3>
+                <p>Rol de Usuario</p>
+            </div>
+        </div>
+        
+        <div class="section">
+            <h2>Crear Nueva Topología</h2>
+            <div id="alert" class="alert"></div>
+            
+            <form id="createSliceForm">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="slice-name">Nombre del Slice:</label>
+                        <input type="text" id="slice-name" name="name" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="topology-type">Tipo de Topología:</label>
+                        <select id="topology-type" name="topology_type" required>
+                            <option value="">Seleccionar...</option>
+                            <option value="linear">Lineal</option>
+                            <option value="mesh">Malla</option>
+                            <option value="tree">Árbol</option>
+                            <option value="ring">Anillo</option>
+                            <option value="bus">Bus</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>&nbsp;</label>
+                        <button type="submit" class="btn-primary">Crear Slice</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+        
+        <div class="section">
+            <h2>Mis Topologías (Slices)</h2>
+            <table class="slices-table" id="slices-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Nombre</th>
+                        <th>Tipo</th>
+                        <th>Estado</th>
+                        <th>Fecha Creación</th>
+                    </tr>
+                </thead>
+                <tbody id="slices-tbody">
+                    <tr class="no-slices">
+                        <td colspan="5">No hay slices creados</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        // Verificar autenticación al cargar la página
+        document.addEventListener('DOMContentLoaded', function() {
+            const token = localStorage.getItem('access_token');
+            const userData = localStorage.getItem('user_data');
+            
+            if (!token || !userData) {
+                window.location.href = '/';
+                return;
+            }
+            
+            const user = JSON.parse(userData);
+            document.getElementById('username').textContent = user.username;
+            document.getElementById('user-role').textContent = user.role;
+            
+            loadUserInfo();
+            loadSlices();
+        });
+        
+        async function loadUserInfo() {
+            const token = localStorage.getItem('access_token');
+            
+            try {
+                const response = await fetch('/api/auth/me', {
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+                
+                if (response.ok) {
+                    const user = await response.json();
+                    document.getElementById('username').textContent = user.username;
+                    document.getElementById('user-role').textContent = user.role;
+                }
+            } catch (error) {
+                console.error('Error loading user info:', error);
+            }
+        }
+        
+        async function loadSlices() {
+            const token = localStorage.getItem('access_token');
+            
+            try {
+                const response = await fetch('/api/slices', {
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+                
+                if (response.ok) {
+                    const slices = await response.json();
+                    displaySlices(slices);
+                    updateStats(slices);
+                }
+            } catch (error) {
+                console.error('Error loading slices:', error);
+            }
+        }
+        
+        function displaySlices(slices) {
+            const tbody = document.getElementById('slices-tbody');
+            
+            if (slices.length === 0) {
+                tbody.innerHTML = '<tr class="no-slices"><td colspan="5">No hay slices creados</td></tr>';
+                return;
+            }
+            
+            tbody.innerHTML = slices.map(slice => `
+                <tr>
+                    <td>${slice.id}</td>
+                    <td>${slice.name}</td>
+                    <td>${slice.topology_type}</td>
+                    <td><span class="status-badge status-${slice.status}">${slice.status}</span></td>
+                    <td>${new Date(slice.created_at).toLocaleDateString()}</td>
+                </tr>
+            `).join('');
+        }
+        
+        function updateStats(slices) {
+            document.getElementById('total-slices').textContent = slices.length;
+            document.getElementById('active-slices').textContent = 
+                slices.filter(slice => slice.status === 'active').length;
+        }
+        
+        document.getElementById('createSliceForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const token = localStorage.getItem('access_token');
+            const formData = new FormData(this);
+            const alertDiv = document.getElementById('alert');
+            
+            try {
+                const response = await fetch('/api/slices', {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: formData
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    alertDiv.className = 'alert alert-success';
+                    alertDiv.style.display = 'block';
+                    alertDiv.textContent = 'Slice creado exitosamente';
+                    
+                    // Limpiar formulario
+                    this.reset();
+                    
+                    // Recargar lista de slices
+                    setTimeout(() => {
+                        loadSlices();
+                        alertDiv.style.display = 'none';
+                    }, 2000);
+                } else {
+                    alertDiv.className = 'alert alert-danger';
+                    alertDiv.style.display = 'block';
+                    alertDiv.textContent = data.detail || 'Error al crear el slice';
+                }
+            } catch (error) {
+                alertDiv.className = 'alert alert-danger';
+                alertDiv.style.display = 'block';
+                alertDiv.textContent = 'Error de conexión';
+            }
+        });
+        
+        function logout() {
+            localStorage.removeItem('access_token');
+            localStorage.removeItem('user_data');
+            window.location.href = '/';
+        }
+    </script>
+</body>
+</html>
